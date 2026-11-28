@@ -37,6 +37,34 @@ function Get-ConColumnaCalculada {
     }
 }
 
+function Get-ResumenPorCategoria {
+    $datos | Group-Object Categoria | Select-Object `
+        @{Name = 'Categoria'; Expression = { $_.Name }},
+        Count,
+        @{Name = 'Total'; Expression = { ($_.Group | Measure-Object Valor -Sum).Sum }},
+        @{Name = 'Promedio'; Expression = { [math]::Round(($_.Group | Measure-Object Valor -Average).Average, 1) }}
+}
+
+# Consulta 4: Combinar dos condiciones
+function Get-DosCondiciones {
+    $datos | Where-Object {
+        $_.Valor -gt 50 -and $_.Categoria -eq 'A'
+    }
+}
+
+# Consulta 5: Obtener categorias unicas
+function Get-CategoriasUnicas {
+    $datos | Select-Object -ExpandProperty Categoria -Unique |
+        Sort-Object
+}
+
+# Consulta 6: Calcular totales
+function Get-Totales {
+    $datos | Measure-Object Valor -Sum -Average -Maximum -Minimum |
+        Select-Object Count, Sum, Average, Maximum, Minimum
+}
+
+
 Write-Output "=== 1. Filas con Valor mayor que 100 ==="
 Get-SobreUmbral | Format-Table -AutoSize | Out-String | Write-Output
 
@@ -61,3 +89,13 @@ Get-ResumenPorCategoria | Sort-Object Categoria |
 
 Write-Output "=== 4. Categoria A con Valor mayor que 50 ==="
 Get-DosCondiciones | Format-Table -AutoSize | Out-String | Write-Output
+
+Write-Output "=== 5. Categorias distintas, ordenadas ==="
+# Sin Format-Table: sobre cadenas mostraria la columna Length, no el valor
+Get-CategoriasUnicas | Out-String | Write-Output
+
+Write-Output "=== 6. Totales del conjunto ==="
+Get-Totales | Format-Table -AutoSize | Out-String | Write-Output
+
+Write-Output "Consultas completadas."
+
