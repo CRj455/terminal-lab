@@ -39,3 +39,32 @@ New-Item -ItemType Directory -Path $Mezcla | Out-Null
 }
 
 Write-Output "Archivos generados: $((Get-ChildItem $Mezcla).Count)"
+
+# Carpetas de destino, una por categoria
+New-Item -ItemType Directory -Force -Path @(
+    (Join-Path $Dest "scripts")
+    (Join-Path $Dest "documentos")
+    (Join-Path $Dest "imagenes")
+    (Join-Path $Dest "registros")
+    (Join-Path $Dest "otros")
+) | Out-Null
+
+# Clasificar archivos por extension
+Get-ChildItem $Mezcla -File | Group-Object Extension | ForEach-Object {
+
+    $ext = $_.Name
+
+    $destino = switch ($ext) {
+        ".sh"  { Join-Path $Dest "scripts" }
+        ".txt" { Join-Path $Dest "documentos" }
+        ".md"  { Join-Path $Dest "documentos" }
+        ".jpg" { Join-Path $Dest "imagenes" }
+        ".png" { Join-Path $Dest "imagenes" }
+        ".log" { Join-Path $Dest "registros" }
+        default { Join-Path $Dest "otros" }
+    }
+
+    if ($PSCmdlet.ShouldProcess("$($_.Count) archivo(s) $ext", "Mover a $destino")) {
+        $_.Group | Move-Item -Destination $destino
+    }
+}
